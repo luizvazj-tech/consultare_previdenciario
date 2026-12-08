@@ -1,4 +1,6 @@
-# Apuração e Planejamento Previdenciário (CNIS)
+# Consultare · Apuração e Planejamento Previdenciário (CNIS)
+
+Versão do sistema com a identidade da **Consultare – Assessoria e Consultoria Jurídica**, publicada em https://consultare-previdenciario.onrender.com. Originada de cópia integral do repositório `Planejamento-Previdenci-rio` (versão 2026-12-08.10); os cálculos são os mesmos.
 
 Página única (`index.html`), executada integralmente no navegador e sem servidor, destinada à apuração das regras de aposentadoria a partir dos dados do CNIS, à estimativa do valor do benefício com a continuidade das contribuições e ao planejamento contributivo e tributário (empregado, contribuinte individual e MEI).
 
@@ -14,7 +16,15 @@ A aba **Início**, aberta por padrão, reúne o controle de clientes: painel com
 
 A base de clientes fica apenas no armazenamento local do navegador, segue a opção “Guardar automaticamente” e pode ser exportada, importada (mesclando pela versão mais recente) e apagada. O arquivo exportado não é criptografado e deve ser guardado em local protegido (art. 46 da Lei 13.709/2018).
 
-A interface segue a identidade visual Mallora: Carvão Profundo #0B0B0B, Dourado Refinado #D4AF6A, Off-white Quente #F6F3EA e Grafite #3A3A3A, com tom escurecido do dourado (#7A5C22) apenas em texto sobre fundo claro, para contraste WCAG AA.
+A interface segue a identidade visual Consultare, com as cores extraídas do logotipo vetorial: Azul Profundo #1F4975, Azul Consultare #3170B6, Grafite #211F1F e Branco. Todas as cores ficam em variáveis CSS no início do `index.html`; os tons derivados existem apenas para manter o contraste WCAG AA em cada tema.
+
+## Tema claro e escuro
+
+Ao lado dos botões Atualizar e Resetar, dois botões de ícone (sol e lua) alternam entre o tema claro e o escuro. Na primeira visita vale a preferência do sistema operacional (`prefers-color-scheme`); depois, a escolha fica guardada neste navegador (chave `cnsPrevTema`, que não contém dado de cliente e é preservada no “Resetar sistema”). A troca apenas muda as cores: nada é recalculado nem recarregado e os dados digitados permanecem. Gráficos usam cores de série com contraste mínimo de 3:1 nos dois fundos; o relatório continua em papel branco na tela, e a impressão, o “Salvar como PDF” e o Word saem sempre no tema claro.
+
+## Armazenamento local separado do sistema original
+
+Todas as chaves guardadas no navegador usam o prefixo `cnsPrev` (por exemplo `cnsPrevEscritorio`, `cnsPrevRelatorio`), de modo que a Consultare e o sistema original não leem nem apagam os dados um do outro, mesmo abertos no mesmo navegador. O botão Atualizar compara a versão com a publicada no próprio endereço em que o sistema está aberto.
 
 ## Inconsistências do CNIS e peças para corrigi-las
 
@@ -24,7 +34,7 @@ A aba **Peças e requerimentos** gera, a partir das inconsistências selecionada
 
 ## Relatório com a identidade do escritório
 
-A aba **Relatório** traz, em “Identidade do relatório”, o nome do responsável pelo estudo, o cargo, a OAB, a cidade da assinatura, o nome do escritório e a logo. A logo Mallora, extraída da apresentação de identidade visual, é a padrão; outra logo pode ser carregada em PNG, JPG ou SVG, convertida em PNG e guardada só neste navegador. O relatório sai com a logo e o responsável no cabeçalho de cada página, rodapé com responsável, data de emissão e paginação, e bloco de assinatura ao final, tanto na impressão (ou “Salvar como PDF”) quanto no Word (.docx), gerado no navegador sem envio de dados, com os gráficos convertidos em imagem. Essas preferências são do escritório, não do cliente: ficam guardadas mesmo com “Guardar automaticamente” desligado, entram no backup completo e, no “Resetar sistema”, são apagadas, salvo se marcada a opção “Manter a identidade do relatório”.
+A aba **Relatório** traz, em “Identidade do relatório”, o nome do responsável pelo estudo, o cargo, a OAB, a cidade da assinatura, o nome do escritório e a logo. A logo Consultare, em versão horizontal montada a partir dos vetores do logotipo oficial (monograma à esquerda, nome e assinatura à direita), é a padrão (** confirmar com o responsável pela marca se essa composição horizontal é aprovada); outra logo pode ser carregada em PNG, JPG ou SVG, convertida em PNG e guardada só neste navegador. O relatório sai com a logo e o responsável no cabeçalho de cada página, rodapé com responsável, data de emissão e paginação, e bloco de assinatura ao final, tanto na impressão (ou “Salvar como PDF”) quanto no Word (.docx), gerado no navegador sem envio de dados, com os gráficos convertidos em imagem. Essas preferências são do escritório, não do cliente: ficam guardadas mesmo com “Guardar automaticamente” desligado, entram no backup completo e, no “Resetar sistema”, são apagadas, salvo se marcada a opção “Manter a identidade do relatório”.
 
 ## Advertência
 
@@ -32,7 +42,7 @@ Os resultados são estimativas e dependem das premissas indicadas na própria p�
 
 ## Testes automatizados
 
-A pasta `tests/` contém 57 testes executados em navegador real (Chromium, via Playwright): 24 sobre o motor de cálculo, conferidos contra a legislação citada em cada caso, 13 sobre a interface, 9 sobre a página inicial do escritório e 5 sobre a competência exata das inconsistências e o gerador de peças (cinco modelos, sugestão do documento, prazo do recurso, valor da causa, edição, exportação em Word com conferência do arquivo, impressão, persistência e saneamento do rascunho), 5 sobre o relatório com a identidade do escritório (logo, responsável, PDF, Word com cabeçalho, rodapé e gráficos, logo própria e reset) (cadastro a partir do CNIS, fichas com várias análises, comparação, salvaguardas, persistência, exportação e importação), abrangendo a leitura de PDFs do CNIS (retrato, paisagem com rotação de página, digitalizado, protegido por senha, arquivo inválido e extrato sem remunerações), o comportamento dos botões, a importação de JSON, a persistência no navegador, o botão Atualizar, a acessibilidade (axe-core, WCAG 2.1 A/AA) e o desempenho. Para executar: `npm install`, `npx playwright install chromium` e `npm test`. Os PDFs de teste, com dados fictícios, são gerados por `tools/gerar_fixtures.py` (requer reportlab). O relatório da auditoria de 08/12/2026 está em `docs/AUDITORIA.md`.
+A pasta `tests/` contém 80 testes executados em navegador real (Chromium, via Playwright): 24 sobre o motor de cálculo, conferidos contra a legislação citada em cada caso, 13 sobre a interface, 9 sobre a página inicial do escritório e 5 sobre a competência exata das inconsistências e o gerador de peças (cinco modelos, sugestão do documento, prazo do recurso, valor da causa, edição, exportação em Word com conferência do arquivo, impressão, persistência e saneamento do rascunho), 5 sobre o relatório com a identidade do escritório (logo, responsável, PDF, Word com cabeçalho, rodapé e gráficos, logo própria e reset) 5 sobre o tema claro e escuro (preferência do sistema, botões, persistência sem perda de dados, contraste no tema escuro, impressão clara e separação das chaves locais) (cadastro a partir do CNIS, fichas com várias análises, comparação, salvaguardas, persistência, exportação e importação), abrangendo a leitura de PDFs do CNIS (retrato, paisagem com rotação de página, digitalizado, protegido por senha, arquivo inválido e extrato sem remunerações), o comportamento dos botões, a importação de JSON, a persistência no navegador, o botão Atualizar, a acessibilidade (axe-core, WCAG 2.1 A/AA) e o desempenho. Para executar: `npm install`, `npx playwright install chromium` e `npm test`. Os PDFs de teste, com dados fictícios, são gerados por `tools/gerar_fixtures.py` (requer reportlab). O relatório da auditoria de 08/12/2026 está em `docs/AUDITORIA.md`.
 
 ## Componentes de terceiros
 

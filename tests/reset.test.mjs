@@ -14,7 +14,7 @@ test('resetar sistema: uma confirmação, backup restaurável, apaga tudo (inclu
   await page.evaluate(() => {
     ESC.clientes.push({ id: 'c1', cad: { nome: 'CLIENTE FICTICIO', cpf: '529.982.247-25', sexo: 'M', nasc: '1970-05-10' }, origem: {}, analises: [], criado: new Date().toISOString(), atualizado: new Date().toISOString() });
     escSalvar(); PEC.html = '<p>Rascunho</p>'; pecaSalvar();
-    localStorage.setItem('prevDadosLocal', estado()); sessionStorage.setItem('prevEstado', estado());
+    localStorage.setItem('cnsPrevDadosLocal', estado()); sessionStorage.setItem('cnsPrevEstado', estado());
     localStorage.setItem('outroApp', 'mantido');
   });
   // Backup completo antes do reset
@@ -36,7 +36,7 @@ test('resetar sistema: uma confirmação, backup restaurável, apaga tudo (inclu
   await Promise.all([page.waitForURL(/index\.html$/, { timeout: 15000 }).catch(() => {}), page.waitForEvent('load', { timeout: 15000 }), page.click('#btnRstOk')]);
   await page.waitForFunction(() => typeof simular === 'function');
   const pos = await page.evaluate(() => ({
-    chaves: Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k => k.startsWith('prev')),
+    chaves: Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(k => k.startsWith('cnsPrev')),
     outro: localStorage.getItem('outroApp'), clientes: ESC.clientes.length, vinc: st.vinc.length, rem: Object.keys(st.rem).length,
     aba: document.querySelector('nav#main button.on').dataset.t, aviso: document.querySelector('#rstAviso').hidden ? '' : document.querySelector('#rstAviso').textContent,
     url: location.search, pec: PEC.html, sexo: st.sexo, nasc: st.nasc,

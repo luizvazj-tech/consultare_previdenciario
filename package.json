@@ -1,8 +1,8 @@
 {
-  "name": "planejamento-previdenciario",
+  "name": "consultare-previdenciario",
   "version": "1.0.0",
   "private": true,
-  "description": "Testes automatizados do sistema de apuração e planejamento previdenciário (index.html).",
+  "description": "Testes automatizados do sistema Consultare de apuração e planejamento previdenciário (index.html).",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
