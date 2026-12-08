@@ -1,0 +1,15 @@
+{
+  "name": "planejamento-previdenciario",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes automatizados do sistema de apuração e planejamento previdenciário (index.html).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "fixtures": "python3 tools/gerar_fixtures.py"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0",
+    "playwright": "1.63.0"
+  }
+}
