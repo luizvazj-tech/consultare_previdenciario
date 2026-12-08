@@ -25,15 +25,15 @@ async function cenario() {
 const docx = async () => zipLer(Buffer.from(await page.evaluate(async () => { const u = await relDocxBytes(); let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); }), 'base64'));
 const xmlOk = (z) => page.evaluate(xs => xs.every(x => !new DOMParser().parseFromString(x, 'application/xml').querySelector('parsererror')), Object.entries(z).filter(([n]) => /\.(xml|rels)$/.test(n)).map(([, d]) => d.toString('utf8')));
 
-test('relatório: logo Mallora padrão e responsável no cabeçalho e na assinatura, guardados e restaurados após recarregar', async () => {
+test('relatório: logo Consultare padrão e responsável no cabeçalho e na assinatura, guardados e restaurados após recarregar', async () => {
   await cenario();
   assert.ok(await page.$eval('#relCfg', d => d.open), 'configuração aberta enquanto não há responsável');
   await page.fill('#relResp', 'Dra. Responsável Teste'); await page.fill('#relCargo', 'Advogada'); await page.fill('#relOab', 'OAB/SP 123.456'); await page.fill('#relCidade', 'São Paulo/SP');
   const cab = await page.$eval('.relCab', e => ({ txt: e.innerText, img: e.querySelector('img')?.getAttribute('src').slice(0, 22), alt: e.querySelector('img')?.alt }));
-  assert.equal(cab.img, 'data:image/png;base64,'); assert.match(cab.alt, /Mallora/);
+  assert.equal(cab.img, 'data:image/png;base64,'); assert.match(cab.alt, /Consultare/);
   assert.match(cab.txt, /Responsável pelo estudo: Dra\. Responsável Teste/); assert.match(cab.txt, /Advogada · OAB\/SP 123\.456/);
   const as = await page.$eval('.relAssin', e => e.innerText);
-  assert.match(as, /São Paulo\/SP, \d+ de \w+ de \d{4}\./); assert.match(as, /Dra\. Responsável Teste/); assert.match(as, /Mallora/);
+  assert.match(as, /São Paulo\/SP, \d+ de \w+ de \d{4}\./); assert.match(as, /Dra\. Responsável Teste/); assert.match(as, /Consultare/);
   // o corpo do relatório continua o mesmo (seções I a VIII), sem NaN
   const corpo = await page.$eval('#relCorpo', e => e.innerText);
   for (const s of ['I – Síntese', 'VIII – Conclusão', 'Anexo II']) assert.ok(corpo.includes(s), s);
@@ -47,7 +47,7 @@ test('relatório: logo Mallora padrão e responsável no cabeçalho e na assinat
   await page.uncheck('#relNoCab'); await page.uncheck('#relNoAssin');
   assert.equal(await page.$$eval('.relCab,.relAssin', l => l.length), 0);
   await page.check('#relNoCab'); await page.check('#relNoAssin'); await page.selectOption('#relLogoModo', 'nenhuma');
-  assert.equal(await page.$eval('.relCab', e => e.querySelector('img') ? 'img' : e.querySelector('.relEsc').textContent), 'Mallora');
+  assert.equal(await page.$eval('.relCab', e => e.querySelector('img') ? 'img' : e.querySelector('.relEsc').textContent), 'Consultare');
   await page.selectOption('#relLogoModo', 'padrao');
   assert.deepEqual(A.erros, []);
 });
@@ -108,7 +108,7 @@ test('relatório: logo própria (SVG convertido em PNG), formato inválido recus
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40"><rect width="120" height="40" fill="#D4AF6A"/><text x="10" y="26" font-size="16">ESCRITÓRIO</text></svg>';
   await page.setInputFiles('#relLogoArq', { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
   await page.waitForFunction(() => /✓/.test(document.getElementById('btnRelLogo').textContent));
-  const l = await page.evaluate(() => ({ modo: REL.logo, png: REL.logoImg.slice(0, 22), cab: document.querySelector('.relCab img').src === REL.logoImg, sel: $('#relLogoModo').value, guard: JSON.parse(localStorage.getItem('prevRelatorio')).logo }));
+  const l = await page.evaluate(() => ({ modo: REL.logo, png: REL.logoImg.slice(0, 22), cab: document.querySelector('.relCab img').src === REL.logoImg, sel: $('#relLogoModo').value, guard: JSON.parse(localStorage.getItem('cnsPrevRelatorio')).logo }));
   assert.deepEqual(l, { modo: 'propria', png: 'data:image/png;base64,', cab: true, sel: 'propria', guard: 'propria' });
   const dim = await page.evaluate(async () => { const i = await relImg(REL.logoImg); return [i.naturalWidth, i.naturalHeight]; });
   assert.deepEqual(dim, [900, 300], 'SVG ampliado até 900×300 mantendo proporção');
@@ -120,8 +120,8 @@ test('relatório: logo própria (SVG convertido em PNG), formato inválido recus
   // logo guardada adulterada (não PNG) é descartada
   assert.deepEqual(await page.evaluate(() => { const r = { ...REL }; relAplicar({ ...r, logoImg: 'data:text/html;base64,PHNjcmlwdD4=' }); const o = [REL.logo, REL.logoImg]; relAplicar(r); return o; }), ['padrao', '']);
   // nome do escritório: um só valor para o painel e o relatório
-  await page.fill('#relEscIn', 'Mallora Advocacia'); await page.dispatchEvent('#relEscIn', 'change');
-  assert.deepEqual(await page.evaluate(() => [ESC.escritorio.nome, REL.esc, $('#marcaTxt').textContent]), ['Mallora Advocacia', 'Mallora Advocacia', 'Mallora Advocacia']);
+  await page.fill('#relEscIn', 'Consultare Advocacia'); await page.dispatchEvent('#relEscIn', 'change');
+  assert.deepEqual(await page.evaluate(() => [ESC.escritorio.nome, REL.esc, $('#marcaTxt').textContent]), ['Consultare Advocacia', 'Consultare Advocacia', 'Consultare Advocacia']);
   // backup completo leva a identidade do relatório
   const bk = await page.evaluate(() => { let blob; const o = URL.createObjectURL; URL.createObjectURL = b => { blob = b; return o(b); }; exportarBackup(); URL.createObjectURL = o; return blob.text(); });
   assert.equal(JSON.parse(bk).relatorio.resp, 'Dra. Responsável Teste');
@@ -133,13 +133,13 @@ test('reset: identidade do relatório apagada por padrão e mantida só se marca
   await page.click('#btnReset'); await page.check('#rstManterRel');
   await Promise.all([page.waitForEvent('load', { timeout: 15000 }), page.click('#btnRstOk')]);
   await page.waitForFunction(() => typeof simular === 'function');
-  const a = await page.evaluate(() => ({ ch: Object.keys(localStorage).filter(k => k.startsWith('prev')), resp: REL.resp, esc: ESC.escritorio.nome, aviso: document.querySelector('#rstAviso').textContent, cli: ESC.clientes.length }));
-  assert.deepEqual(a.ch, ['prevRelatorio']); assert.equal(a.resp, 'Dra. Responsável Teste'); assert.equal(a.esc, 'Mallora Advocacia'); assert.match(a.aviso, /exceto a identidade do relatório/); assert.equal(a.cli, 0);
+  const a = await page.evaluate(() => ({ ch: Object.keys(localStorage).filter(k => k.startsWith('cnsPrev')), resp: REL.resp, esc: ESC.escritorio.nome, aviso: document.querySelector('#rstAviso').textContent, cli: ESC.clientes.length }));
+  assert.deepEqual(a.ch, ['cnsPrevRelatorio']); assert.equal(a.resp, 'Dra. Responsável Teste'); assert.equal(a.esc, 'Consultare Advocacia'); assert.match(a.aviso, /exceto a identidade do relatório/); assert.equal(a.cli, 0);
   // sem marcar: apaga tudo
   await page.click('#btnReset'); assert.equal(await page.$eval('#rstManterRel', e => e.checked), false);
   await Promise.all([page.waitForEvent('load', { timeout: 15000 }), page.click('#btnRstOk')]);
   await page.waitForFunction(() => typeof simular === 'function');
-  const b = await page.evaluate(() => ({ ch: Object.keys(localStorage).filter(k => k.startsWith('prev')), resp: REL.resp, esc: ESC.escritorio.nome }));
-  assert.deepEqual(b, { ch: [], resp: '', esc: 'Mallora' });
+  const b = await page.evaluate(() => ({ ch: Object.keys(localStorage).filter(k => k.startsWith('cnsPrev')), resp: REL.resp, esc: ESC.escritorio.nome }));
+  assert.deepEqual(b, { ch: [], resp: '', esc: 'Consultare' });
   assert.deepEqual(A.erros, []);
 });

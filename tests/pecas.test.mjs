@@ -87,7 +87,7 @@ test('peças: sugestão do documento, prazo do recurso e valor da causa', async 
 
 test('peças pela interface: botão da aba Inconsistências, edição, Word (.docx) válido, impressão e persistência', async () => {
   await cenario();
-  await page.evaluate(() => { localStorage.removeItem('prevPecas'); PEC.sel = []; PEC.html = ''; PEC.editado = false; tab(6); });
+  await page.evaluate(() => { localStorage.removeItem('cnsPrevPecas'); PEC.sel = []; PEC.html = ''; PEC.editado = false; tab(6); });
   await page.evaluate(() => [...document.querySelectorAll('#incBox button')].find(b => /Gerar peça/.test(b.textContent)).click());
   const s = await ev(page, () => ({ aba: document.querySelector('nav#main button.on').dataset.t, sel: PEC.sel.length, marc: document.querySelectorAll('#pecaSel input:checked').length }));
   assert.deepEqual(s, { aba: '10', sel: 1, marc: 1 });
@@ -113,7 +113,7 @@ test('peças pela interface: botão da aba Inconsistências, edição, Word (.do
   await page.reload(); await page.waitForFunction(() => typeof simular === 'function');
   const p = await page.evaluate(() => { tab(10); return { adv: PEC.dados.adv, doc: document.getElementById('pecaDoc').innerText.length > 500 }; });
   assert.deepEqual(p, { adv: 'Dra. Persistente', doc: true });
-  await page.evaluate(() => setGuardar(false)); assert.equal(await ev(page, () => localStorage.getItem('prevPecas')), null);
+  await page.evaluate(() => setGuardar(false)); assert.equal(await ev(page, () => localStorage.getItem('cnsPrevPecas')), null);
   await page.evaluate(() => setGuardar(true));
   // erro claro ao exportar sem documento
   await page.evaluate(() => { PEC.html = ''; document.getElementById('pecaDoc').innerHTML = ''; });
