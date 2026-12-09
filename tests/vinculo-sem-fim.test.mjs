@@ -55,7 +55,7 @@ test('tempo e carência: sem inflar até hoje e sem duplicidade dos registros so
   // 03/1993 a 12/2015 = 274 meses, menos 07/2001 (sem registro) = 273, cada competência contada uma vez
   assert.equal(r.car, 273);
   assert.equal(r.pres, 0, 'nenhuma competência presumida após a última remuneração');
-  assert.ok(r.t0 < 23 * 365 && r.t0 > 22 * 365, 'tempo ≈ 22 anos e 10 meses, não 33 anos');
+  assert.ok(r.t0 < 23 * 360 && r.t0 > 22 * 360, 'tempo ≈ 22 anos e 10 meses, não 33 anos');
   const L = await ev(page, () => inconsistencias(C()).map(x => ({ cod: x.cod, grav: x.grav, guia: x.guia })));
   assert.ok(L.some(x => x.cod === 'Sem data fim' && x.grav === 'media' && x.guia === 'semfim'));
   assert.ok(L.some(x => x.cod === 'Duplicidade' && x.grav === 'media'), 'mesma empregadora sobreposta é apontada como possível duplicidade');

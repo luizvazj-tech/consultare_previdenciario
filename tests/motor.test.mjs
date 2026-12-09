@@ -91,22 +91,22 @@ test('competências abaixo do mínimo após 13/11/2019 não entram na média nem
 test('vínculos sobrepostos não somam tempo em dobro; salários concomitantes somam até o teto', async () => {
   await carregar(page, { vinc: [{ ini: '2010-01-01', fim: '2014-12-31' }, { ini: '2012-01-01', fim: '2016-12-31' }], rem: remPeriodo('2010-01', '2016-12', 3000), soRem: false });
   const t = await ev(page, () => simular(C(), { cat: 'parar', extras: false }).t0);
-  assert.equal(t, 2557, '01/01/2010 a 31/12/2016 = 2.557 dias');
+  assert.equal(t, 7 * 360, '01/01/2010 a 31/12/2016 = 7 anos (data a data, mês de 30 dias: art. 188-G, Decreto 3.048/1999)');
 });
 
 test('art. 17: exige tempo SUPERIOR a 33 anos (homem) em 13/11/2019', async () => {
-  const exato = await ev(page, () => { const ini = new Date(+EC - (33 * 365 - 1) * 864e5); return iso(ini); });
+  const exato = '1986-11-14'; // 14/11/1986 a 13/11/2019 = 33 anos exatos, data a data
   await carregar(page, { nasc: '1960-01-01', vinc: [{ ini: exato, fim: '2019-11-13' }], rem: {}, soRem: false, presume: true });
   const r1 = await ev(page, () => { const s = simular(C(), { cat: 'ci20', base: 3000, extras: false }); return { tEC: s.tEC, art17: !!s.rotas.art17.data }; });
-  assert.equal(r1.tEC, 33 * 365); assert.equal(r1.art17, false);
+  assert.equal(r1.tEC, 33 * 360); assert.equal(r1.art17, false);
 });
 
 test('art. 18 exige 15 anos de tempo de contribuição além da carência de 180 contribuições', async () => {
   await carregar(page, { nasc: '1955-01-01', vinc: [{ ini: '2000-01-15', fim: '2014-12-20' }], rem: remPeriodo('2000-01', '2014-12', 2000), presume: false });
   const r = await ev(page, () => { const s = simular(C(), { cat: 'parar', extras: false }); return { car: s.car0, ta: s.tA0, art18: !!s.rotas.art18.data }; });
   assert.equal(r.car, 180);
-  assert.ok(r.ta < 15 * 365);
-  assert.equal(r.art18, false, '180 competências mas menos de 15 anos (5.475 dias) não bastam');
+  assert.ok(r.ta < 15 * 360);
+  assert.equal(r.art18, false, '180 competências mas menos de 15 anos não bastam');
 });
 
 test('filiado após a EC 103/2019: aplica-se só a regra permanente do art. 19 (65/62 anos; 20/15 anos de contribuição)', async () => {
@@ -115,7 +115,7 @@ test('filiado após a EC 103/2019: aplica-se só a regra permanente do art. 19 (
   for (const k of ['art15', 'art16', 'art17', 'art18', 'art20']) assert.equal(r[k], null, k + ' não se aplica');
   assert.ok(r.art19, 'art. 19 alcançável');
   assert.ok(r.art19.idade >= 65);
-  assert.ok(r.art19.tempo >= 20 * 365 && r.art19.tempo <= 20 * 365 + 1, 'os 20 anos de contribuição são o requisito que decide');
+  assert.ok(r.art19.tempo >= 20 * 360 && r.art19.tempo <= 20 * 360 + 1, 'os 20 anos de contribuição são o requisito que decide');
   assert.equal(r.art19.coef, 60);
 });
 
