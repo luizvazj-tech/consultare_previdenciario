@@ -482,6 +482,7 @@ function simular(c,pl){
   return {id,nome:def[id].nome,data:e.d,off:o,nMedia:n,divisor:div,idade:e.idade,tempo:porIdade(id)?e.ta:e.tt,car:e.car,media,coef,fp,valor:v,nF:cN[e.i+1],custo:cK[e.i+1]+custoEx};}
  const rotas={};
  for(const [id,r] of Object.entries(def)){rotas[id]={id,nome:r.nome,data:null};
+  if((id==='daTC'&&!da.tc.ok)||(id==='daId'&&!da.id.ok))continue; // requisito fixo em 13/11/2019: sem varredura de datas
   for(let o=0;o<=MAX;o++){const e=est(o);if(r.ok(e.tt,e.idade,e.d.getUTCFullYear(),e.car,e.ta)){rotas[id]=ben(id,o);break;}}}
  const ok=Object.values(rotas).filter(r=>r.data);
  const primeira=ok.length?ok.reduce((a,b)=>b.off<a.off||(b.off===a.off&&b.valor>a.valor)?b:a):null;
