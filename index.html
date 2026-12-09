@@ -1708,7 +1708,7 @@ function resumoAtual(){if(!idOk())throw new Error('Informe o sexo e a data de na
  return {regra:p?p.nome:null,regraId:p?p.id:null,data:p?iso(p.data):null,idade:p?n2(p.idade):null,valor:p?n2(p.valor):null,coef:p?fmtCoef(p):null,
   melhor:mx&&p&&mx.id!==p.id&&mx.valor>p.valor+0.5?{regra:mx.nome,data:iso(mx.data),valor:n2(mx.valor)}:null,
   t0:sim.t0,tEC:sim.tEC,car:sim.car0,media:sim.pas.n?n2(sim.pas.media):null,nComp:sim.pas.n,S:n2(S),nVinc:st.vinc.length,
-  filiacao:f?iso(f):null,inc,idadeHoje:n2(idadeAnos(st.nasc,HOJE)),hoje:iso(HOJE)};}
+  filiacao:f?iso(f):null,inc,idadeHoje:Math.floor(idadeAnos(st.nasc,HOJE)*1e4)/1e4,hoje:iso(HOJE)};}
 function registrarAnalise(c,rotulo){if(c.analises.length>=MAX_ANALISES)throw new Error(`A ficha de ${c.cad.nome} já tem ${MAX_ANALISES} análises: exclua uma antiga (ou exporte a base) antes de salvar outra.`);
  const snap=JSON.parse(estado());delete snap.aba;
  const a={id:novoId('a'),data:new Date().toISOString(),rotulo:String(rotulo||'').slice(0,80),versao:VERSAO,res:resumoAtual(),snap};
