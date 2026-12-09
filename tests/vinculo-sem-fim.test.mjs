@@ -119,3 +119,23 @@ test('vínculo sem data fim com remuneração recente continua em curso (informa
   const r = await ev(page, () => ({ g: inconsistencias(C()).find(x => x.cod === 'Sem data fim').grav, comp: htmlComposicao(C()) }));
   assert.equal(r.g, 'baixa'); assert.match(r.comp, /a em curso/);
 });
+
+test('campo de data fim em branco: só recolhimentos do CNIS; preenchido: presume até a data; limpar volta ao estado sem presunção', async () => {
+  const txt = ['1 123.45678.90-1 76.416.890/0001-89 SECRETARIA DE ESTADO DA EDUCACAO - SEED Empregado 01/01/2000',
+    ...linhasRem('2000-01', '2000-06', '1.500,00'), ...linhasRem('2001-01', '2001-06', '1.500,00')].join('\n');
+  await ler(txt);
+  const r = await ev(page, () => {
+    const pres = () => presumidos(C().vinc, C().rem).size, car = () => simular(C(), { cat: 'parar', extras: false }).car0;
+    tab(1); const campo = document.querySelector('[aria-label="Fim do vínculo 1"]').value;
+    const branco = { p: pres(), c: car() };
+    encerrarV(0, '2002-03-31');
+    const preenchido = { p: pres(), c: car(), manual: st.vinc[0].fimManual };
+    editV(0, 'fim', '');
+    const limpo = { p: pres(), c: car(), manual: st.vinc[0].fimManual, fim: iso(st.vinc[0].fim) };
+    return { campo, branco, preenchido, limpo };
+  });
+  assert.equal(r.campo, '', 'campo Fim em branco na aba Dados');
+  assert.deepEqual(r.branco, { p: 0, c: 12 }, 'lacuna 07 a 12/2000 não presumida');
+  assert.equal(r.preenchido.p, 15, '07–12/2000 e 07/2001–03/2002 presumidos'); assert.equal(r.preenchido.c, 27); assert.equal(r.preenchido.manual, true);
+  assert.deepEqual(r.limpo, { p: 0, c: 12, manual: false, fim: '2001-06-30' });
+});

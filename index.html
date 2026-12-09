@@ -241,11 +241,11 @@ function parseCNIS(texto){
   let nome=sq[2].slice(0,ds[0].index).replace(/^[\d.\/-]+\s+/,'').replace(/\s+\d+\s*$/,'').replace(/\s*(Empregado|Contribuinte|Facultativo|Segurado|Benef).*$/i,'').trim();
   const ci=/Contribuinte Individual|Facultativo/i.test(ln);
   if(b>=a){const o={seq:+sq[1],nome:(nome||'Vínculo '+sq[1]).slice(0,60)+obs,ini:a,fim:b,conta:true,tc:true,ci};if(emp)o.emp=emp;
-   if(semFim){o.semFim=semFim;if(uk!=null)o.uk=uk;}vinc.push(o);}}
+   if(semFim){o.semFim=semFim;o.fimEst=b;if(uk!=null)o.uk=uk;}vinc.push(o);}}
  // Registro sem data fim e sem remuneração que repete outro registro da mesma empregadora (início com até 92 dias de diferença)
  // e com data fim: trata-se de duplicidade; adota-se o término do registro completo.
  for(const v of vinc)if(v.semFim==='semrem'){const d=vinc.find(w=>w!==v&&!w.semFim&&mesmaEmpregadora(v,w)&&Math.abs(w.ini-v.ini)<=92*864e5);
-  if(d){v.fim=new Date(+d.fim);v.semFim='duplicado';v.dup=d.seq;}}
+  if(d){v.fim=new Date(+d.fim);v.fimEst=v.fim;v.semFim='duplicado';v.dup=d.seq;}}
  if(!vinc.length)for(const ln of linhas){const ds=[...ln.matchAll(/\d{2}\/\d{2}\/\d{4}/g)].map(x=>x[0]);
   if(ds.length>=2){const a=parseData(ds[0]),b=parseData(ds[1]);if(a&&b&&b>=a&&a.getUTCFullYear()>1950)vinc.push({nome:'Vínculo '+(vinc.length+1),ini:a,fim:b,conta:true,tc:true});}}
  return {rem,vinc};
@@ -254,6 +254,8 @@ const nomeBase=v=>String(v.nome||'').replace(/\s*\(sem data fim no CNIS\)$/,'').
 function mesmaEmpregadora(a,b){if(a.emp&&b.emp)return a.emp.replace(/\D/g,'').slice(0,8)===b.emp.replace(/\D/g,'').slice(0,8);const x=nomeBase(a),y=nomeBase(b);return !!x&&x===y;}
 // Vínculo sem data fim ainda não confirmado pelo usuário
 const fimIncerto=v=>!!v.semFim&&!v.fimManual;
+// Término estimado (sem data informada): última remuneração antiga, registro duplicado ou hoje
+const fimEstimado=v=>v.fimEst?new Date(+v.fimEst):v.semFim==='ultrem'&&v.uk!=null?dFim(v.uk):HOJE;
 // ---- Tempo (união dos intervalos) ----
 function intervalos(vinc,filtroTC){
  const iv=vinc.filter(v=>v.conta&&(!filtroTC||v.tc!==false)&&v.ini&&v.fim&&+v.fim>=+v.ini).map(v=>[+v.ini,+v.fim]).sort((a,b)=>a[0]-b[0]);
@@ -264,8 +266,9 @@ function intervalos(vinc,filtroTC){
 // (art. 33, § 5º, Lei 8.212/1991; arts. 27, I, e 34, I, Lei 8.213/1991) **
 function presumidos(vinc,rem){const out=new Set();if(!st.presume)return out;
  for(const v of vinc){if(!v.conta)continue;const k0=kDe(v.ini);let k1=Math.min(kDe(v.fim),kHoje-1);
-  // sem data fim no CNIS: nada se presume após a última remuneração do vínculo (nem em todo ele, se não houver nenhuma)
-  if(fimIncerto(v)&&v.semFim!=='ativo')k1=Math.min(k1,v.uk!=null?v.uk:k0-1);for(let k=k0;k<=k1;k++)if(rem[k]==null)out.add(k);}return out;}
+  // sem data fim no CNIS: só contam os recolhimentos lançados, sem presunção; se o operador informar a data fim,
+  // presume-se até ela (fimManual)
+  if(fimIncerto(v))continue;for(let k=k0;k<=k1;k++)if(rem[k]==null)out.add(k);}return out;}
 function vincRem(vinc,rem){const out=[];for(const ks of Object.keys(rem)){const k=+ks;if(k>=kHoje)continue;const a0=+dIni(k),b0=+dFim(k);
  const ov=vinc.filter(v=>+v.ini<=b0&&+v.fim>=a0);if(ov.length&&ov.every(v=>!v.conta))continue;const vv=ov.filter(v=>v.conta);
  const a=vv.length?Math.max(a0,Math.min(...vv.map(v=>+v.ini))):a0,b=vv.length?Math.min(b0,Math.max(...vv.map(v=>+v.fim))):b0;
@@ -483,7 +486,8 @@ function lerTexto(){if(!$('#txt').value.trim())throw new Error('Cole o texto do 
 function addV(){st.vinc.push({nome:'Novo vínculo',ini:D(2026,1,1),fim:HOJE,conta:true,tc:true});render();}
 function delV(i){st.vinc.splice(i,1);render();}
 function editV(i,f,v){const x=st.vinc[i];if(!x)return;if(f==='nome')x.nome=String(v).slice(0,120);else if(f==='conta'||f==='tc')x[f]=!!v;
- else{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);const d=m&&dataValida(+m[1],+m[2],+m[3]);if(d){x[f]=d;if(f==='fim'&&x.semFim)x.fimManual=true;}}
+ else if(f==='fim'&&x.semFim&&!v){x.fimManual=false;x.fim=fimEstimado(x);}
+ else{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);const d=m&&dataValida(+m[1],+m[2],+m[3]);if(d){x[f]=d;if(f==='fim'&&x.semFim){x.fimManual=true;x.nome=vincNome(x);}}}
  render();}
 // Data de encerramento informada pelo usuário (aba Inconsistências): recalcula tempo, carência, média e planejamento
 function encerrarV(i,v){const x=st.vinc[i];if(!x)throw new Error('Vínculo não encontrado.');const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');const d=m&&dataValida(+m[1],+m[2],+m[3]);
@@ -497,14 +501,14 @@ function preencher(){const val=parseFloat($('#fillv').value);if(!(val>0))throw n
  $('#msgLer').textContent=n+' competência(s) sem valor preenchidas com '+brl(val)+' (ESTIMATIVA — substitua pelos valores do CNIS).';render();}
 function limparRem(){st.rem={};render();}
 function expJSON(){$('#json').value=JSON.stringify({sexo:st.sexo,nasc:iso(st.nasc),vinc:st.vinc.map(vincJSON),rem:st.rem,cens:st.cens,extra:st.extra,nome:st.nome,soRem:st.soRem,presume:st.presume});}
-function vincJSON(v){const o={nome:v.nome,ini:iso(v.ini),fim:iso(v.fim),conta:v.conta,tc:v.tc};for(const f of ['seq','ci','emp','semFim','uk','dup','fimManual'])if(v[f]!=null&&v[f]!==false)o[f]=v[f];return o;}
+function vincJSON(v){const o={nome:v.nome,ini:iso(v.ini),fim:iso(v.fim),conta:v.conta,tc:v.tc};for(const f of ['seq','ci','emp','semFim','uk','dup','fimManual'])if(v[f]!=null&&v[f]!==false)o[f]=v[f];if(v.fimEst)o.fimEst=iso(v.fimEst);return o;}
 // Valida o objeto salvo (JSON ou armazenamento local) e devolve o estado normalizado; lança erro sem alterar st.
 function validarEstado(o){if(!o||typeof o!=='object')throw new Error('conteúdo vazio');
  const n={};n.sexo=o.sexo===''?'':o.sexo==='F'?'F':'M';n.nasc=o.nasc==null||o.nasc===''?null:parseISO(o.nasc);if(o.nasc&&!n.nasc)throw new Error('data de nascimento inválida');
  if(!Array.isArray(o.vinc))throw new Error('lista de vínculos ausente');
  n.vinc=o.vinc.map((v,i)=>{const a=parseISO(v&&v.ini),b=parseISO(v&&v.fim);if(!a||!b)throw new Error('datas inválidas no vínculo '+(i+1));
   const o2={nome:String(v.nome||'Vínculo '+(i+1)).slice(0,120),ini:a,fim:b,conta:v.conta!==false,tc:v.tc!==false,ci:!!v.ci};if(Number.isInteger(+v.seq)&&+v.seq>0&&+v.seq<1000)o2.seq=+v.seq;
-  if(['ultrem','ativo','semrem','duplicado'].includes(v.semFim)){o2.semFim=v.semFim;if(Number.isInteger(v.uk))o2.uk=v.uk;if(Number.isInteger(v.dup))o2.dup=v.dup;if(v.fimManual)o2.fimManual=true;}
+  if(['ultrem','ativo','semrem','duplicado'].includes(v.semFim)){o2.semFim=v.semFim;if(Number.isInteger(v.uk))o2.uk=v.uk;if(Number.isInteger(v.dup))o2.dup=v.dup;if(v.fimManual)o2.fimManual=true;const fe=parseISO(v.fimEst);if(fe)o2.fimEst=fe;}
   if(typeof v.emp==='string')o2.emp=v.emp.slice(0,30);return o2;});
  n.rem={};for(const [k,v] of Object.entries(o.rem||{})){const kk=+k,vv=+v;if(Number.isInteger(kk)&&kk>key(1900,1)&&kk<key(2100,1)&&isFinite(vv)&&vv>=0)n.rem[kk]=Math.min(vv,1e6);}
  if(Array.isArray(o.cens)&&o.cens.length&&o.cens.every(c=>c&&Array.isArray(c.trechos)))n.cens=o.cens;
@@ -518,7 +522,7 @@ function impJSON(){let n;try{n=validarEstado(JSON.parse($('#json').value));}catc
 function parseISO(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?dataValida(+m[1],+m[2],+m[3]):null;}
 function rDados(){
  $('#sexo').value=st.sexo;$('#nasc').value=iso(st.nasc);$('#nome').value=st.nome||'';$('#soRem').checked=st.soRem;$('#presume').checked=st.presume;
- $('#vbody').innerHTML=st.vinc.map((v,i)=>`<tr><td><input value="${esc(v.nome)}" aria-label="Nome do vínculo ${i+1}" onchange="editV(${i},'nome',this.value)"></td><td><input type=date value="${iso(v.ini)}" aria-label="Início do vínculo ${i+1}" onchange="editV(${i},'ini',this.value)"></td><td><input type=date value="${iso(v.fim)}" aria-label="Fim do vínculo ${i+1}" ${+v.fim<+v.ini?'aria-invalid=true title="Data fim anterior ao início: vínculo desconsiderado"':''} onchange="editV(${i},'fim',this.value)"></td><td><input type=checkbox ${v.conta?'checked':''} aria-label="Vínculo ${i+1} conta tempo" onchange="editV(${i},'conta',this.checked)"></td><td><input type=checkbox ${v.tc!==false?'checked':''} aria-label="Vínculo ${i+1} conta para tempo de contribuição" onchange="editV(${i},'tc',this.checked)"></td><td><button onclick="acao(this,()=>delV(${i}),{confirma:'Excluir este vínculo?'})" title="Excluir vínculo" aria-label="Excluir vínculo">×</button></td></tr>`).join('')||'<tr><td colspan=6 class=mut>Nenhum vínculo. Cole o CNIS ou adicione manualmente.</td></tr>';
+ $('#vbody').innerHTML=st.vinc.map((v,i)=>`<tr><td><input value="${esc(v.nome)}" aria-label="Nome do vínculo ${i+1}" onchange="editV(${i},'nome',this.value)"></td><td><input type=date value="${iso(v.ini)}" aria-label="Início do vínculo ${i+1}" onchange="editV(${i},'ini',this.value)"></td><td><input type=date value="${fimIncerto(v)?'':iso(v.fim)}" aria-label="Fim do vínculo ${i+1}" ${fimIncerto(v)?'title="Sem data fim no CNIS. Em branco: contam-se só os recolhimentos lançados, sem presunção. Preenchida: presumem-se as contribuições até a data."':''} ${+v.fim<+v.ini?'aria-invalid=true title="Data fim anterior ao início: vínculo desconsiderado"':''} onchange="editV(${i},'fim',this.value)"></td><td><input type=checkbox ${v.conta?'checked':''} aria-label="Vínculo ${i+1} conta tempo" onchange="editV(${i},'conta',this.checked)"></td><td><input type=checkbox ${v.tc!==false?'checked':''} aria-label="Vínculo ${i+1} conta para tempo de contribuição" onchange="editV(${i},'tc',this.checked)"></td><td><button onclick="acao(this,()=>delV(${i}),{confirma:'Excluir este vínculo?'})" title="Excluir vínculo" aria-label="Excluir vínculo">×</button></td></tr>`).join('')||'<tr><td colspan=6 class=mut>Nenhum vínculo. Cole o CNIS ou adicione manualmente.</td></tr>';
  const ks=Object.keys(st.rem).map(Number).sort((a,b)=>a-b);
  $('#remInfo').textContent=ks.length?`${ks.length} competências com remuneração (${mesesStr(ks[0])} a ${mesesStr(ks[ks.length-1])}).`:'Nenhuma remuneração carregada: a média salarial não pode ser calculada.';}
 // ---------- cálculo ----------
@@ -678,8 +682,8 @@ function lacunas(c){const out=[];const kLim=kHoje-2;const temRem=k=>c.rem[k]!=nu
  for(const v of c.vinc){const k0=kDe(v.ini),k1=Math.min(kDe(v.fim),kLim);const ks=[];let n=0;
   for(let k=k0;k<=k1;k++){cob.add(k);if(temRem(k))n++;else ks.push(k);}
   if(k1<k0)continue;
-  if(!n)out.push({k:k0,ks:faixaKs(k0,k1),v,per:fd(v.ini)+' a '+fd(v.fim),ref:v.nome,meses:k1-k0+1,sit:'Vínculo sem remuneração lançada no CNIS'+(st.presume?' (presumida para tempo e carência)':''),prov:'Comprovar por CTPS, ficha de registro, RAIS ou eSocial e requerer a inclusão das remunerações (art. 29-A, § 2º, Lei 8.213/1991) **'});
-  else for(const [a,b] of grupos(ks))out.push({k:a,ks:faixaKs(a,b),v,per:faixaK(a,b),ref:v.nome,meses:b-a+1,sit:'Competência(s) sem remuneração dentro do vínculo de '+fd(v.ini)+' a '+fd(v.fim)+(st.presume?' (presumida para tempo e carência)':''),prov:'Conferir folha de pagamento, CTPS, extrato do FGTS e eSocial/GFIP'});}
+  if(!n)out.push({k:k0,ks:faixaKs(k0,k1),v,per:fd(v.ini)+' a '+fd(v.fim),ref:v.nome,meses:k1-k0+1,sit:'Vínculo sem remuneração lançada no CNIS'+(st.presume&&!fimIncerto(v)?' (presumida para tempo e carência)':st.presume?' (não presumida: vínculo sem data fim no CNIS)':''),prov:'Comprovar por CTPS, ficha de registro, RAIS ou eSocial e requerer a inclusão das remunerações (art. 29-A, § 2º, Lei 8.213/1991) **'});
+  else for(const [a,b] of grupos(ks))out.push({k:a,ks:faixaKs(a,b),v,per:faixaK(a,b),ref:v.nome,meses:b-a+1,sit:'Competência(s) sem remuneração dentro do vínculo de '+fd(v.ini)+' a '+fd(v.fim)+(st.presume&&!fimIncerto(v)?' (presumida para tempo e carência)':st.presume?' (não presumida: vínculo sem data fim no CNIS)':''),prov:'Conferir folha de pagamento, CTPS, extrato do FGTS e eSocial/GFIP'});}
  const ks=Object.keys(c.rem).map(Number);const ini=Math.min(...c.vinc.map(v=>kDe(v.ini)),...(ks.length?ks:[kLim]));
  const sem=[];for(let k=ini;k<=kLim;k++)if(!cob.has(k)&&!temRem(k))sem.push(k);
  for(const [a,b] of grupos(sem))out.push({k:a,ks:faixaKs(a,b),per:faixaK(a,b),ref:'Sem qualquer registro no CNIS',meses:b-a+1,sit:'Intervalo sem vínculo nem recolhimento',prov:'Verificar atividade como contribuinte individual (inclusive autônomo ou profissional liberal) ou vínculo não lançado'});
@@ -1046,11 +1050,11 @@ function inconsistencias(c){const L=[];const txt=$('#txt')?$('#txt').value:'';
    vinc:g==='minimo'&&vs.length?vs.map(vincNome).join(' / '):l.ref,comp:l.per,ks,vincs:vs,escopo:g==='semrem'&&l.v&&ks.length===kDe(l.v.fim)-kDe(l.v.ini)+1?'todo o vínculo':''});}
  for(const v of c.vinc)if(v.ini&&v.fim&&+v.fim<+v.ini)L.push({orig:'Apuração',cod:'Datas invertidas',desc:`Vínculo com data fim (${fd(v.fim)}) anterior à data de início (${fd(v.ini)}); desconsiderado no tempo até a correção`,grav:'alta',guia:'datas',vinc:v.nome,comp:'início '+mmaa(kDe(v.ini))+' · fim '+mmaa(kDe(v.fim)),ks:[],vincs:[v],escopo:'datas do vínculo'});
  c.vinc.forEach((v,i)=>{if(!fimIncerto(v)||!v.conta)return;let desc,grav,comp='';
-  if(v.semFim==='ultrem'){grav='media';comp='após '+mmaa(v.uk)+' (não contadas)';desc=`Vínculo sem data de encerramento no CNIS. A última remuneração é de ${mmaa(v.uk)}: o término foi estimado em ${fd(v.fim)} e o vínculo <b>não</b> é tratado como em curso. Confirme a data real (CTPS, termo de rescisão ou ato de exoneração) e informe-a na coluna Providências; o pedido de inclusão da data fim no CNIS evita que o INSS considere o vínculo em aberto.`;}
-  else if(v.semFim==='duplicado'){grav='media';desc=`Registro sem data de encerramento que repete outro vínculo da mesma empregadora${v.dup?' (Seq. '+v.dup+')':''}, com início próximo e sem remuneração própria: tratado como duplicidade, com término em ${fd(v.fim)}; tempo e carência contados uma única vez. Se forem contratos distintos, informe a data real.`;}
+  if(v.semFim==='ultrem'){grav='media';comp='após '+mmaa(v.uk)+' (não contadas)';desc=`Vínculo sem data de encerramento no CNIS. A última remuneração é de ${mmaa(v.uk)}: o vínculo <b>não</b> é tratado como em curso: contam-se apenas os recolhimentos lançados, sem presunção de nenhum mês. Confirme a data real (CTPS, termo de rescisão ou ato de exoneração) e informe-a na coluna Providências; o pedido de inclusão da data fim no CNIS evita que o INSS considere o vínculo em aberto.`;}
+  else if(v.semFim==='duplicado'){grav='media';desc=`Registro sem data de encerramento que repete outro vínculo da mesma empregadora${v.dup?' (Seq. '+v.dup+')':''}, com início próximo e sem remuneração própria: tratado como duplicidade (término de referência ${fd(v.fim)}), sem presunção de contribuições; tempo e carência contados uma única vez. Se forem contratos distintos, informe a data real.`;}
   else if(v.semFim==='semrem'){grav='alta';comp='desde '+mmaa(kDe(v.ini))+' (nenhuma presumida)';desc='Vínculo sem data de encerramento e sem nenhuma remuneração lançada no CNIS. Por cautela, nenhuma competência é presumida para tempo ou carência; o INSS pode exigir os documentos que embasaram a anotação, sob pena de exclusão do período (art. 29-A, § 5º, da Lei 8.213/1991). Informe a data de encerramento (coluna Providências) ou confirme que o vínculo continua ativo.';}
-  else{grav='baixa';desc=`Vínculo sem data de encerramento no CNIS, com remuneração recente (${mmaa(v.uk)}): tratado como em curso. Se já terminou, informe a data de encerramento.`;}
-  const ed=`<div class=encV><label>Data de encerramento <input type=date id=encV${i} max="${iso(HOJE)}" min="${iso(v.ini)}" value="${v.semFim==='semrem'||v.semFim==='ativo'?'':iso(v.fim)}"></label> <button class=p onclick="acao(this,()=>encerrarV(${i},$('#encV${i}').value),{ok:'Aplicado'})">Aplicar e recalcular</button>${v.semFim==='semrem'||v.semFim==='ativo'?` <button onclick="acao(this,()=>confirmarAtivo(${i}),{ok:'Confirmado'})">Continua ativo</button>`:''}</div>`;
+  else{grav='baixa';desc=`Vínculo sem data de encerramento no CNIS, com remuneração recente (${mmaa(v.uk)}): tratado como em curso, contando apenas os recolhimentos lançados, sem presunção. Se já terminou, informe a data de encerramento; se continua ativo, confirme.`;}
+  const ed=`<div class=encV><p class=mut>Campo opcional. Em branco: só os recolhimentos do CNIS. Preenchido: presumem-se as contribuições do vínculo até a data informada (art. 33, § 5º, Lei 8.212/1991) **.</p><label>Data de encerramento <input type=date id=encV${i} max="${iso(HOJE)}" min="${iso(v.ini)}" value="" placeholder="dd/mm/aaaa"></label> <button class=p onclick="acao(this,()=>encerrarV(${i},$('#encV${i}').value),{ok:'Aplicado'})">Aplicar e recalcular</button>${v.semFim!=='ultrem'&&v.semFim!=='duplicado'?` <button onclick="acao(this,()=>confirmarAtivo(${i}),{ok:'Confirmado'})">Continua ativo</button>`:''}</div>`;
   L.push({orig:'Apuração',cod:'Sem data fim',desc,ed,grav,guia:'semfim',vinc:vincRot(v),comp,ks:[],vincs:[v],escopo:''});});
  for(const s of sobreposicoes(c)){const mesma=mesmaEmpregadora(s.a,s.b);
   L.push({orig:'Apuração',cod:mesma?'Duplicidade':'Sobreposição',desc:mesma?`Registros da mesma empregadora sobrepostos de ${fd(s.ini)} a ${fd(s.fim)}: possível duplicidade (mesmo contrato informado duas vezes) ou contratos concomitantes. O tempo e a carência são contados uma única vez; as remunerações do mesmo mês são somadas, limitadas ao teto. Confira se não há remuneração lançada em duplicidade.`:`Vínculos concomitantes de ${fd(s.ini)} a ${fd(s.fim)}`,grav:mesma?'media':'baixa',guia:'sobrep',vinc:s.a.nome+' × '+s.b.nome,comp:'',ks:faixaKs(kDe(s.ini),kDe(s.fim)),vincs:[s.a,s.b]});}
