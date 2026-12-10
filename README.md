@@ -36,6 +36,14 @@ A aba **Peças e requerimentos** gera, a partir das inconsistências selecionada
 
 A aba **Relatório** traz, em “Identidade do relatório”, o nome do responsável pelo estudo, o cargo, a OAB, a cidade da assinatura, o nome do escritório e a logo. A logo Consultare, em versão horizontal montada a partir dos vetores do logotipo oficial (monograma à esquerda, nome e assinatura à direita), é a padrão (** confirmar com o responsável pela marca se essa composição horizontal é aprovada); outra logo pode ser carregada em PNG, JPG ou SVG, convertida em PNG e guardada só neste navegador. O relatório sai com a logo e o responsável no cabeçalho de cada página, rodapé com responsável, data de emissão e paginação, e bloco de assinatura ao final, tanto na impressão (ou “Salvar como PDF”) quanto no Word (.docx), gerado no navegador sem envio de dados, com os gráficos convertidos em imagem. Essas preferências são do escritório, não do cliente: ficam guardadas mesmo com “Guardar automaticamente” desligado, entram no backup completo e, no “Resetar sistema”, são apagadas, salvo se marcada a opção “Manter a identidade do relatório”.
 
+## Configurações e painel de uso
+
+Os dois ícones à esquerda do botão Atualizar abrem o **Painel de uso** (gráfico de barras) e as **Configurações** (engrenagem), sem ocupar espaço no menu principal.
+
+Configurações: identidade do escritório (o mesmo formulário da aba Relatório), título do cabeçalho do relatório, data de emissão numérica ou por extenso, texto adicional no rodapé, seções do relatório que entram e sua ordem (numeração refeita automaticamente; anexos sempre ao final; as notas ** saem sempre), premissas padrão de novos atendimentos (inflação, expectativa de vida, atividade do MEI, critérios de contagem), tema e aba de abertura. Ficam em `cnsPrevConfig`, também com a guarda automática desligada, e podem ser exportadas e importadas em JSON; o backup completo as inclui.
+
+Painel de uso: clientes cadastrados e com atividade em 30 dias, análises salvas por mês, atividade recente, situação da carteira, regra mais próxima, faixa etária e sexo, renda estimada média, CNIS lidos, relatórios e peças gerados (contadores em `cnsPrevUso`, sem dado pessoal), alerta de backup e espaço ocupado por cada dado no armazenamento local. Tudo é calculado no navegador; nada é enviado a servidor.
+
 ## Advertência
 
 Os resultados são estimativas e dependem das premissas indicadas na própria página (índices de correção, teto, salário mínimo e tabelas de IRPF vigentes). Trechos marcados com ** (dois asteriscos) devem ser conferidos na legislação antes de uso em parecer ou peça.

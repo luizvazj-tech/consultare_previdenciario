@@ -39,7 +39,7 @@ test('tema: na primeira visita segue o prefers-color-scheme do sistema; botões 
     const ids = [...document.querySelectorAll('header button')].map(x => x.id);
     return { ids, nomes: ['#btnTemaClaro', '#btnTemaEscuro'].map(s => { const x = $(s); return [x.querySelector('.sr').textContent, !!x.title, !!x.querySelector('svg'), [...x.childNodes].filter(n => !(n.classList && n.classList.contains('sr'))).map(n => n.textContent).join('').trim()]; }) };
   });
-  assert.deepEqual(b.ids, ['btnAtu', 'btnReset', 'btnTemaClaro', 'btnTemaEscuro']);
+  assert.deepEqual(b.ids, ['btnPainel', 'btnConfig', 'btnAtu', 'btnReset', 'btnTemaClaro', 'btnTemaEscuro']);
   assert.deepEqual(b.nomes, [['Tema claro', true, true, ''], ['Tema escuro', true, true, '']]);
   assert.deepEqual([...E.erros, ...C.erros], []);
   await E.ctx.close(); await C.ctx.close();
