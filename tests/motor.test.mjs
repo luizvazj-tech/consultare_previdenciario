@@ -132,7 +132,7 @@ test('remuneração da competência corrente conta para o tempo, sem duplicar a 
   assert.ok(r.fut0 && r.fut0.soTempo, 'mês corrente marcado para tempo');
 });
 
-test('invariantes em 300 segurados aleatórios: valor entre piso e teto, sem NaN, datas em ordem', async () => {
+test('invariantes em 300 segurados aleatórios: valor entre piso e teto da data de início, média limitada ao teto, sem NaN, datas em ordem', async () => {
   const falhas = await ev(page, () => {
     let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     const out = [];
@@ -150,7 +150,7 @@ test('invariantes em 300 segurados aleatórios: valor entre piso e teto, sem NaN
       for (const cat of ['emp', 'ci20', 'ci11', 'mei', 'parar']) {
         const s = simular(c, { cat, base: 1621 + rnd() * 9000, extras: false });
         for (const r of Object.values(s.rotas)) if (r.data) {
-          if (!(r.valor >= 1621 - 1e-6 && r.valor <= 8475.55 + 1e-6) || isNaN(r.media) || isNaN(r.valor)) out.push({ n, cat, id: r.id, valor: r.valor, media: r.media });
+          if (!(r.valor >= minK(kDe(r.data)) - 1e-6 && r.valor <= tetoK(kDe(r.data)) + 1e-6) || (r.tetoB && r.media > r.tetoB + 1e-6) || isNaN(r.media) || isNaN(r.valor)) out.push({ n, cat, id: r.id, valor: r.valor, media: r.media });
         }
         const dm = demonstrativo(s); for (let i = 1; i < dm.length; i++) if (dm[i].data <= dm[i - 1].data) out.push({ n, cat, ordem: i });
       }

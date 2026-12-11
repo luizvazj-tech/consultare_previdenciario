@@ -34,9 +34,10 @@ test('sem carência: aviso destacado com contagem, quanto falta e competência e
 
 test('sem carência: plano de menor custo destacado e custo proporcional à alíquota', async () => {
   await carregar(page, SEM_CARENCIA);
-  const r = await ev(page, () => { const e = estrategiaCarencia(C()); return Object.fromEntries(e.linhas.map(x => [x.cat, x.custo])); });
-  assert.ok(Math.abs(r.mei - 156 * 0.05 * 1621) < 1);
-  assert.ok(Math.abs(r.ci11 - 156 * 0.11 * 1621) < 1);
+  const r = await ev(page, () => { const e = estrategiaCarencia(C()); return { ...Object.fromEntries(e.linhas.map(x => [x.cat, x.custo])), aj: AJ_DB }; });
+  // mínimo de hoje até o reajuste anual e, depois, o mínimo na data-base dos salários (mínimo × INPC de 01/2026 até a data-base)
+  assert.ok(r.mei >= 156 * 0.05 * 1621 - 1 && r.mei <= 156 * 0.05 * 1621 * r.aj + 1, 'MEI: ' + r.mei);
+  assert.ok(Math.abs(r.ci11 / r.mei - 11 / 5) < 1e-9, 'custo proporcional à alíquota');
   assert.ok(r.mei < r.ci11 && r.ci11 < r.ci20);
   const h = (await caixa()).html;
   assert.match(h, /<tr class="carMelhor"><td>MEI/);
