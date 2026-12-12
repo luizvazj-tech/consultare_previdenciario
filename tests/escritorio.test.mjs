@@ -45,7 +45,7 @@ test('importar PDF no Início: cadastro pré-preenchido pelo CNIS, sexo obrigat�
   await page.evaluate(() => tab(0));
   await page.setInputFiles('#filePdfCli', path.join(FIX, 'cnis_retrato.pdf'));
   assert.match(await esperaBotao('#btnPdfCli'), /✓/);
-  const f = await page.evaluate(() => ({ nome: $('#pc_nome').value, nit: $('#pc_nit').value, nasc: $('#pc_nasc').value, sexo: $('#pc_sexo').value, selos: document.querySelectorAll('#pendCard .org.cnis').length, nrem: Object.keys(st.rem).length, r1234: st.rem[key(1991, 5)] }));
+  const f = await page.evaluate(() => ({ nome: $('#cc_nome').value, nit: $('#cc_nit').value, nasc: $('#cc_nasc').value, sexo: $('#cc_sexo').value, selos: document.querySelectorAll('#pendCard .org.cnis').length, nrem: Object.keys(st.rem).length, r1234: st.rem[key(1991, 5)] }));
   assert.equal(f.nome, 'SEGURADO FICTICIO DE TESTE'); assert.equal(f.nit, '123.45678.90-1'); assert.equal(f.nasc, '1970-05-10');
   assert.equal(f.sexo, ''); assert.ok(f.selos >= 3, 'campos marcados como lidos do CNIS');
   assert.equal(f.nrem, 368, 'dados do atendimento anterior não se misturam'); assert.equal(f.r1234, undefined);
@@ -53,7 +53,7 @@ test('importar PDF no Início: cadastro pré-preenchido pelo CNIS, sexo obrigat�
   await btn.click(); await page.waitForFunction(() => /✕/.test([...document.querySelectorAll('#pendCard button')].map(b => b.textContent).join()));
   assert.match(await btn.evaluate(b => b.nextElementSibling.textContent), /sexo/);
   await page.waitForTimeout(1700);
-  await page.selectOption('#pc_sexo', 'M');
+  await page.selectOption('#cc_sexo', 'M');
   await btn.click(); await page.waitForTimeout(400);
   const r = await ev(page, () => { const c = ESC.clientes[0]; return { n: ESC.clientes.length, ativo: ESC.ativo === c.id, an: c.analises.length, org: c.origem.nome, nasc: iso(st.nasc), sexo: st.sexo, res: c.analises[0].res, txt: !!c.analises[0].snap.campos.txt }; });
   assert.equal(r.n, 1); assert.ok(r.ativo); assert.equal(r.an, 1); assert.equal(r.org, 'cnis'); assert.equal(r.nasc, '1970-05-10'); assert.equal(r.sexo, 'M');
@@ -103,7 +103,7 @@ test('abrir análise salva restaura o estado completo e leva à Apuração', asy
 test('cadastro manual: valida CPF e impede CPF duplicado; atualização pela ficha usa os dados do CNIS', async () => {
   await ev(page, () => novoManual());
   const preencher = async (cpf) => {
-    await page.fill('#pc_nome', 'João Manual'); await page.fill('#pc_cpf', cpf); await page.fill('#pc_nasc', '1980-03-03'); await page.selectOption('#pc_sexo', 'M');
+    await page.fill('#cc_nome', 'João Manual'); await page.fill('#cc_cpf', cpf); await page.fill('#cc_nasc', '1980-03-03'); await page.selectOption('#cc_sexo', 'M');
     return ev(page, () => { try { confirmarCadastro(); return null; } catch (e) { return e.message; } });
   };
   assert.match(await preencher('123.456.789-00'), /CPF inválido/);
@@ -155,4 +155,16 @@ test('persistência local, exportação/importação da base e apagamento (LGPD)
   assert.equal(await ev(page, () => ESC.clientes.length), 0);
   await page.evaluate(() => setGuardar(true));
   assert.deepEqual(A.erros, []);
+});
+
+test('formulário de cadastro e formulário das peças não repetem ids (a sincronização das peças sobrescrevia o CPF digitado)', async () => {
+  const r = await ev(page, () => {
+    novoManual(); pecaForm();
+    const ids = [...document.querySelectorAll('[id]')].map(e => e.id);
+    const dup = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
+    PEC.dados.cpf = '529.982.247-25'; $('#cc_cpf').value = '153.509.460-56'; $('#pecaForm').dataset.ok = ''; pecaForm();
+    return { dup, cad: $('#cc_cpf').value, peca: $('#pc_cpf').value };
+  });
+  assert.deepEqual(r.dup, []);
+  assert.equal(r.cad, '153.509.460-56'); assert.equal(r.peca, '529.982.247-25');
 });
