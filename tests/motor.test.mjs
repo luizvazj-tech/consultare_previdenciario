@@ -73,7 +73,7 @@ test('fator previdenciário (art. 29, §§ 7º a 9º, Lei 8.213/1991) com a táb
 
 test('correção monetária inclui a variação do INPC do próprio mês da competência (art. 29-B, Lei 8.213/1991; art. 33, Decreto 3.048/1999)', async () => {
   const r = await ev(page, () => ({ out26: fatorINPC(key(2026, 10)), set26: fatorINPC(key(2026, 9)), nov26: fatorINPC(key(2026, 11)), futuro: fatorINPC(key(2030, 1)) }));
-  perto(r.out26, 1.0022, 1e-9); perto(r.set26, 1.0082 * 1.0022, 1e-9); assert.equal(r.nov26, 1); assert.equal(r.futuro, 1);
+  perto(r.out26, 1.0022 * 1.0041, 1e-9); perto(r.set26, 1.0082 * 1.0022 * 1.0041, 1e-9); perto(r.nov26, 1.0041, 1e-9); assert.equal(r.futuro, 1);
 });
 
 test('competências abaixo do mínimo após 13/11/2019 não entram na média nem na carência; anteriores entram (art. 195, § 14, CF; art. 19-E, Decreto 3.048/1999)', async () => {
