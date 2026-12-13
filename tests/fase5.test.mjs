@@ -116,7 +116,7 @@ test('aba Benefícios, estado salvo (magistério, deficiência, dependentes) e s
     tab(5); const rel = $('#relBox').innerText; tab(11);
     return { mag: st.vinc[0].mag, pcd: st.pcd, bn: [st.bn.conjId, st.bn.filhos], lim, nav, rel: /IV-A – Benefícios não programados/.test(rel) && /Pensão por morte \(EC 103\/2019, art\. 23\): 3 dependente/.test(rel), aba: $('#bnPen').innerText }; });
   assert.equal(r.mag, true); assert.deepEqual(r.pcd, { grau: 'moderada', ini: '2001-05-02' }); assert.deepEqual(r.bn, ['50', 2]); assert.deepEqual(r.lim, { pcd: '', bn: 0 });
-  assert.deepEqual(r.nav.slice(4, 7), ['4. Planejamento', '5. Benefícios', '6. Imp. renda']); assert.equal(r.nav.at(-1), '11. Relatório');
+  assert.deepEqual(r.nav.slice(5, 8), ['5. Planejamento', '6. Benefícios', '7. Imp. renda']); assert.equal(r.nav.at(-1), '12. Relatório');
   assert.ok(r.rel); assert.match(r.aba, /vitalícia/);
   const inv = await ev(page, () => validarEstado({ sexo: 'M', nasc: '1970-01-01', vinc: [], rem: {}, pcd: { grau: 'xx', ini: 'a' }, bn: { filhos: 999, b1: { tipo: 'zz', valor: -5 } } }));
   assert.deepEqual([inv.pcd.grau, inv.bn.filhos, inv.bn.b1.tipo, inv.bn.b1.valor], ['', 20, 'pensao', 0]);
