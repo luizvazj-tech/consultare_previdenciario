@@ -24,11 +24,22 @@ export async function servidor(transformar = null) {
   return { url, fechar: () => new Promise(r => srv.close(r)), srv };
 }
 
+// Escolhas na interface (abas, subabas, seletores, caixas) ficam "apertadas" e o cálculo roda logo depois do clique.
+// Como um usuário, os testes aguardam o fim do processamento antes de conferir a tela.
+export const fimProcessamento = page => page.waitForFunction(() => !document.documentElement.classList.contains('processando'));
+export function aguardarEscolhas(page) {
+  for (const m of ['click', 'dblclick', 'check', 'uncheck', 'setChecked']) {
+    const orig = page[m].bind(page);
+    page[m] = async (...a) => { const r = await orig(...a); await fimProcessamento(page); return r; };
+  }
+  return page;
+}
+
 export async function abrir(opts = {}) {
   const s = await servidor(opts.transformar);
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ acceptDownloads: false });
-  const page = await ctx.newPage();
+  const page = aguardarEscolhas(await ctx.newPage());
   const erros = [];
   page.on('pageerror', e => erros.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') erros.push('console: ' + m.text()); });
