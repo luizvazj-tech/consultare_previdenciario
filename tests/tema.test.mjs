@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
-import { servidor, carregar, remPeriodo } from './helpers.mjs';
+import { servidor, carregar, remPeriodo, aguardarEscolhas } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -19,7 +19,7 @@ after(async () => { await B.close(); await S.fechar(); });
 
 async function abrirCom(colorScheme) {
   const ctx = await B.newContext({ colorScheme, viewport: { width: 1280, height: 900 } });
-  const page = await ctx.newPage(); const erros = [];
+  const page = aguardarEscolhas(await ctx.newPage()); const erros = [];
   page.on('pageerror', e => erros.push(e.message)); page.on('dialog', d => d.accept());
   await page.goto(S.url); await page.waitForFunction(() => typeof window.simular === 'function');
   return { ctx, page, erros };
