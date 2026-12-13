@@ -143,3 +143,16 @@ test('reset: identidade do relatório apagada por padrão e mantida só se marca
   assert.deepEqual(b, { ch: [], resp: '', esc: 'Consultare' });
   assert.deepEqual(A.erros, []);
 });
+
+test('relatório: quadro explicativo marca cada regra do caso (verde, amarelo, vermelho) na tela e no Word', async () => {
+  await cenario();
+  const q = await page.evaluate(() => { const h = [...document.querySelectorAll('#relCorpo th')].find(th => th.textContent === 'Indicação no caso'); const t = h.closest('table');
+    return [...t.rows].slice(1).map(r => ({ c: r.className, t: r.cells[0].innerText.trim() })); });
+  assert.ok(q.length > 5);
+  assert.ok(q.every(r => /^sem-(verde|amar|verm)$/.test(r.c)), 'toda regra recebe uma cor');
+  assert.equal(q.filter(r => r.c === 'sem-verde').length, 1, 'uma única regra mais indicada');
+  for (const r of q) assert.match(r.t, { 'sem-verde': /Mais indicada/, 'sem-amar': /Pode se aplicar/, 'sem-verm': /Não se aplica/ }[r.c]);
+  const z = await docx(); assert.ok(await xmlOk(z));
+  const doc = z['word/document.xml'].toString('utf8');
+  assert.match(doc, /w:fill="1B6E36"/, 'tecla verde no Word'); assert.match(doc, /w:fill="B3261E"/, 'tecla vermelha no Word'); assert.match(doc, /w:fill="DDEEE2"/, 'linha verde tingida no Word');
+});

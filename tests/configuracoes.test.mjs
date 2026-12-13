@@ -21,7 +21,7 @@ test('botões do topo só com ícones abrem Painel de uso e Configurações sem 
     const r = await page.evaluate(([id, aba]) => ({ vis: !document.getElementById(aba).hidden, press: document.querySelector(id).getAttribute('aria-pressed'), txt: [...document.querySelector(id).childNodes].filter(n => !(n.classList && n.classList.contains('sr'))).map(n => n.textContent).join('').trim(), sr: document.querySelector(id + ' .sr').textContent, abaAtual: abaAtual() }), [id, aba]);
     assert.equal(r.vis, true); assert.equal(r.press, 'true'); assert.equal(r.sr, nome); assert.equal(r.txt, '', 'sem palavras visíveis'); assert.equal(r.abaAtual, aba.slice(1));
   }
-  assert.equal(await page.evaluate(() => document.querySelectorAll('nav#main button').length), 12, 'menu principal inalterado');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('nav#main button').length), 13, 'menu principal com a aba Contribuições');
   await page.evaluate(() => tab(1));
   assert.equal(await page.$eval('#btnConfig', b => b.getAttribute('aria-pressed')), 'false');
   assert.deepEqual(A.erros, []);
